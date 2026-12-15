@@ -1,0 +1,281 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  OWNER
+  MANAGER
+  CASHIER
+  GAME_MASTER
+}
+
+enum TableStatus {
+  AVAILABLE
+  MAINTENANCE
+}
+
+enum ReservationStatus {
+  SCHEDULED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum TransactionStatus {
+  UNPAID
+  PAID
+  VOIDED
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER_BCA
+  TRANSFER_MANDIRI
+  TRANSFER_BRI
+  TRANSFER_BNI
+  QRIS
+}
+
+enum CashEntryType {
+  DEBIT
+  KREDIT
+}
+
+enum CancelRequestStatus {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id                  String    @id @default(cuid())
+  code                String    @unique
+  fullName            String
+  username            String    @unique
+  passwordHash        String
+  role                Role      @default(CASHIER)
+  isActive            Boolean   @default(true)
+  mustChangePassword  Boolean   @default(false)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  sessions              Session[]
+  createdReservations   Reservation[] @relation("CreatedReservations")
+  cancelledReservations Reservation[] @relation("CancelledReservations")
+  cashierTransactions   Transaction[] @relation("CashierTransactions")
+  voidedTransactions    Transaction[] @relation("VoidedTransactions")
+  cashEntries           CashEntry[]
+  shiftCloses           ShiftClose[]
+  auditLogs             AuditLog[]
+}
+
+model Session {
+  id             String   @id @default(cuid())
+  tokenHash      String   @unique
+  userId         String
+  expiresAt      DateTime
+  lastActivityAt DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Customer {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  fullName        String
+  phone           String   @unique
+  phoneNormalized String   @unique
+  address         String?
+  notes           String?
+  isDeleted       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  reservations Reservation[]
+  transactions Transaction[]
+
+  @@index([fullName])
+}
+
+model MahjongTable {
+  id              String      @id @default(cuid())
+  number          Int         @unique
+  name            String
+  hourlyRate      Int         @default(50000)
+  status          TableStatus @default(AVAILABLE)
+  maintenanceNote String?
+  isActive        Boolean     @default(true)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  reservations Reservation[]
+  transactions Transaction[]
+}
+
+model Reservation {
+  id               String            @id @default(cuid())
+  code             String            @unique
+  tableId          String
+  customerId       String
+  createdById      String
+  startTime        DateTime
+  endTime          DateTime
+  durationMinutes  Int
+  status           ReservationStatus @default(SCHEDULED)
+  tariffLabel      String
+  happyHourMinutes Int               @default(0)
+  regularMinutes   Int               @default(0)
+  happyHourRate    Int               @default(30000)
+  regularRate      Int               @default(50000)
+  estimatedTotal      Int
+  notes               String?
+  cancelReason        String?
+  cancelledAt         DateTime?
+  cancelledById       String?
+  cancelRequestStatus CancelRequestStatus @default(NONE)
+  cancelRequestedAt   DateTime?
+  cancelRequestedById String?
+  cancelDecisionAt    DateTime?
+  cancelDecisionById  String?
+  cancelDecisionNote  String?
+  createdAt           DateTime            @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  table       MahjongTable @relation(fields: [tableId], references: [id])
+  customer    Customer     @relation(fields: [customerId], references: [id])
+  createdBy   User         @relation("CreatedReservations", fields: [createdById], references: [id])
+  cancelledBy User?        @relation("CancelledReservations", fields: [cancelledById], references: [id])
+  transaction Transaction?
+
+  @@index([tableId, startTime, endTime])
+  @@index([status])
+  @@index([customerId])
+}
+
+model Transaction {
+  id              String            @id @default(cuid())
+  code            String            @unique
+  reservationId   String?           @unique
+  tableId         String
+  customerId      String
+  cashierId       String
+  durationMinutes Int
+  tariffLabel     String
+  tariffDetail    String
+  subtotal        Int
+  addonTotal      Int               @default(0)
+  addonNote       String?
+  discountAmount  Int               @default(0)
+  discountReason  String?
+  totalAmount     Int
+  status          TransactionStatus @default(UNPAID)
+  paymentMethod   PaymentMethod?
+  paymentRef      String?
+  cashReceived    Int?
+  changeAmount    Int?
+  paidAt          DateTime?
+  voidReason      String?
+  voidedAt        DateTime?
+  voidedById      String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  reservation Reservation? @relation(fields: [reservationId], references: [id])
+  table       MahjongTable @relation(fields: [tableId], references: [id])
+  customer    Customer     @relation(fields: [customerId], references: [id])
+  cashier     User         @relation("CashierTransactions", fields: [cashierId], references: [id])
+  voidedBy    User?        @relation("VoidedTransactions", fields: [voidedById], references: [id])
+  cashEntry   CashEntry?
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([customerId])
+}
+
+model CashEntry {
+  id            String        @id @default(cuid())
+  date          DateTime
+  type          CashEntryType
+  category      String
+  description   String
+  amount        Int
+  transactionId String?       @unique
+  recordedById  String
+  isSystem      Boolean       @default(false)
+  isReversed    Boolean       @default(false)
+  reversalOfId  String?
+  notes         String?
+  createdAt     DateTime      @default(now())
+
+  transaction Transaction? @relation(fields: [transactionId], references: [id])
+  recordedBy  User         @relation(fields: [recordedById], references: [id])
+
+  @@index([date])
+  @@index([type])
+}
+
+model ShiftClose {
+  id           String   @id @default(cuid())
+  date         DateTime
+  cashierId    String
+  expectedCash Int
+  actualCash   Int
+  difference   Int
+  notes        String?
+  createdAt    DateTime @default(now())
+
+  cashier User @relation(fields: [cashierId], references: [id])
+
+  @@index([date])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  userId       String
+  action       String
+  entityType   String
+  entityId     String
+  summary      String
+  metadataJson String?
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([entityType])
+}
+
+model Setting {
+  id                  String   @id @default("default")
+  businessName        String   @default("MAKMUR MAHJONG")
+  businessAddress     String   @default("Jl. J. Sudirman (Hotel Makmur), Tarakan")
+  receiptFooter       String   @default("Terima kasih telah bermain di Makmur Mahjong!")
+  regularRate         Int      @default(50000)
+  happyHourRate       Int      @default(30000)
+  happyHourStart      String   @default("10:00")
+  happyHourEnd        String   @default("17:00")
+  happyHourDays       String   @default("1,2,3,4,5")
+  weekdayOpen         String   @default("10:00")
+  weekdayClose        String   @default("22:00")
+  weekendOpen         String   @default("10:00")
+  weekendClose        String   @default("23:00")
+  minDurationMinutes  Int      @default(60)
+  durationStepMinutes Int      @default(60)
+  updatedAt           DateTime @updatedAt
+}

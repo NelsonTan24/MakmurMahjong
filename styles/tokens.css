@@ -1,0 +1,54 @@
+:root {
+  --bg-canvas: #F6F7F4;
+  --bg-surface: #FFFFFF;
+  --bg-muted: #F8F9FB;
+  --bg-sidebar: #14452F;
+  --bg-sidebar-card: #1F553D;
+  --border-sidebar-card: #366852;
+
+  --brand-primary: #14452F;
+  --brand-primary-hover: #1A593D;
+  --brand-primary-lip: #0C2E1F;
+
+  --accent-cream: #FEF3C7;
+  --accent-cream-border: #D97706;
+  --accent-gold: #EAB308;
+
+  --text-primary: #18201B;
+  --text-secondary: #505760;
+  --text-muted: #64748B;
+
+  --border-subtle: #E2E8F0;
+  --border-input: #CBD5E1;
+
+  --status-available-bg: #E8F5E9;
+  --status-available-badge: #DCFCE7;
+  --status-available-border: #1B7F4B;
+  --status-available-lip: #14633A;
+
+  --status-rented-bg: #FDECEC;
+  --status-rented-badge: #FEE2E2;
+  --status-rented-border: #D45D5D;
+  --status-rented-text: #B91C1C;
+  --status-rented-lip: #991B1B;
+
+  --status-maintenance-bg: #FFFBEB;
+  --status-maintenance-badge: #FEF3C7;
+  --status-maintenance-border: #D97706;
+  --status-maintenance-text: #BE6825;
+  --status-maintenance-lip: #9A4F16;
+
+  --danger: #B91C1C;
+  --danger-dark: #991B1B;
+  --danger-lip: #7F1D1D;
+
+  --info-bg: #EFF6FF;
+  --info-border: #93C5FD;
+  --info-heading: #1E3A8A;
+  --info-text: #1E293B;
+
+  --shadow-flat: 0 1px 2px rgba(24, 32, 27, 0.04);
+  --shadow-raised: 0 2px 8px rgba(24, 32, 27, 0.06), 0 1px 2px rgba(24, 32, 27, 0.04);
+  --shadow-floating: 0 8px 20px rgba(24, 32, 27, 0.09), 0 2px 6px rgba(24, 32, 27, 0.05);
+  --shadow-modal: 0 20px 44px rgba(24, 32, 27, 0.22), 0 8px 16px rgba(24, 32, 27, 0.1);
+}
